@@ -1,0 +1,6 @@
+build/
+screenshots/
+*.zip
+xcuserdata/
+*.xcuserstate
+.DS_Store

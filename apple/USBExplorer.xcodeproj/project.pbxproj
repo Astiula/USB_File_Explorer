@@ -1,0 +1,87 @@
+// !$*UTF8*$!
+{
+    archiveVersion = 1;
+    classes = {};
+    objectVersion = 56;
+    objects = {
+        A00000000000000000000001 = {
+            isa = PBXProject;
+            attributes = { BuildIndependentTargetsInParallel = YES; LastUpgradeCheck = 1600; };
+            buildConfigurationList = A00000000000000000000002;
+            compatibilityVersion = "Xcode 14.0";
+            developmentRegion = pl;
+            hasScannedForEncodings = 0;
+            knownRegions = (pl, Base);
+            mainGroup = A00000000000000000000003;
+            productRefGroup = A00000000000000000000004;
+            projectDirPath = "";
+            projectRoot = "";
+            targets = (A00000000000000000000005,);
+        };
+        A00000000000000000000002 = {
+            isa = XCConfigurationList;
+            buildConfigurations = (A00000000000000000000011,A00000000000000000000012,);
+            defaultConfigurationIsVisible = 0;
+            defaultConfigurationName = Release;
+        };
+        A00000000000000000000003 = {
+            isa = PBXGroup;
+            children = (A00000000000000000000006,A00000000000000000000007,A00000000000000000000004,);
+            sourceTree = "<group>";
+        };
+        A00000000000000000000004 = {
+            isa = PBXGroup;
+            children = (A00000000000000000000008,);
+            name = Products;
+            sourceTree = "<group>";
+        };
+        A00000000000000000000005 = {
+            isa = PBXNativeTarget;
+            buildConfigurationList = A00000000000000000000009;
+            buildPhases = (A00000000000000000000021,A00000000000000000000022,A00000000000000000000023,);
+            buildRules = ();
+            dependencies = ();
+            name = USBExplorer;
+            productName = USBExplorer;
+            productReference = A00000000000000000000008;
+            productType = "com.apple.product-type.application";
+        };
+        A00000000000000000000006 = {
+            isa = PBXGroup;
+            children = (B00000000000000000000001,B00000000000000000000002,B00000000000000000000003,B00000000000000000000004,);
+            path = Explorer;
+            sourceTree = "<group>";
+        };
+        A00000000000000000000007 = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = App.xcconfig; sourceTree = "<group>"; };
+        A00000000000000000000008 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = USBExplorer.app; sourceTree = BUILT_PRODUCTS_DIR; };
+        A00000000000000000000009 = {
+            isa = XCConfigurationList;
+            buildConfigurations = (A00000000000000000000013,A00000000000000000000014,);
+            defaultConfigurationIsVisible = 0;
+            defaultConfigurationName = Release;
+        };
+        A00000000000000000000011 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {
+            SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+        };};
+        A00000000000000000000012 = {isa = XCBuildConfiguration; name = Release; buildSettings = {
+            SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SWIFT_COMPILATION_MODE = wholemodule; VALIDATE_PRODUCT = YES;
+        };};
+        A00000000000000000000013 = {isa = XCBuildConfiguration; name = Debug; baseConfigurationReference = A00000000000000000000007; buildSettings = {};};
+        A00000000000000000000014 = {isa = XCBuildConfiguration; name = Release; baseConfigurationReference = A00000000000000000000007; buildSettings = {};};
+        A00000000000000000000021 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647;
+            files = (C00000000000000000000001,C00000000000000000000002,C00000000000000000000003,);
+            runOnlyForDeploymentPostprocessing = 0;};
+        A00000000000000000000022 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
+        A00000000000000000000023 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647;
+            files = (C00000000000000000000004,); runOnlyForDeploymentPostprocessing = 0;};
+        B00000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Explorer.swift; sourceTree = "<group>"; };
+        B00000000000000000000002 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Storage.swift; sourceTree = "<group>"; };
+        B00000000000000000000003 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NTFS.swift; sourceTree = "<group>"; };
+        B00000000000000000000004 = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+        C00000000000000000000001 = {isa = PBXBuildFile; fileRef = B00000000000000000000001;};
+        C00000000000000000000002 = {isa = PBXBuildFile; fileRef = B00000000000000000000002;};
+        C00000000000000000000003 = {isa = PBXBuildFile; fileRef = B00000000000000000000003;};
+        C00000000000000000000004 = {isa = PBXBuildFile; fileRef = B00000000000000000000004;};
+    };
+    rootObject = A00000000000000000000001;
+}

@@ -1,0 +1,57 @@
+name: iPhone and iPad
+on:
+  push:
+    paths:
+      - "apple/**"
+      - "tests/fixtures.py"
+      - ".github/workflows/apple.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apple:
+    runs-on: macos-15
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: apple
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Xcode and project
+        run: |
+          xcodebuild -version
+          plutil -lint USBExplorer.xcodeproj/project.pbxproj
+          xcrun simctl list runtimes
+      - name: Test folders and NTFS images
+        run: bash check.sh
+      - name: Build universal device app without distribution signing
+        run: |
+          xcodebuild -quiet -project USBExplorer.xcodeproj -scheme USBExplorer -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          app=build/Build/Products/Release-iphoneos/USBExplorer.app
+          lipo -verify_arch arm64 "$app/USBExplorer"
+          python3 - "$app/Info.plist" <<'PY'
+          import sys,plistlib
+          with open(sys.argv[1],"rb") as f: info=plistlib.load(f)
+          assert set(info["UIDeviceFamily"]) == {1,2}, info
+          print(info["CFBundleIdentifier"], info["UIDeviceFamily"])
+          PY
+          ditto -c -k --keepParent "$app" USBExplorer-device-unsigned.zip
+      - name: Build simulator app
+        run: |
+          xcodebuild -quiet -project USBExplorer.xcodeproj -scheme USBExplorer -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build build
+          ditto -c -k --keepParent build/Build/Products/Debug-iphonesimulator/USBExplorer.app USBExplorer-simulator.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: USBExplorer-Apple-0.2.0
+          path: apple/USBExplorer-*.zip
+          if-no-files-found: error
+      - name: Install and launch on iPhone and iPad simulators
+        run: bash smoke.sh build/Build/Products/Debug-iphonesimulator/USBExplorer.app
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Apple-screenshots
+          path: apple/screenshots/*.png
+          if-no-files-found: warn
