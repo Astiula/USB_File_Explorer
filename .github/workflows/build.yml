@@ -12,6 +12,22 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Android native toolchain
+        run: |
+          sdkmanager "platforms;android-35" "ndk;27.0.12077973" "cmake;3.22.1"
+          rustup toolchain install stable --profile minimal
+          rustup target add --toolchain stable aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android
+      - name: Verify toolchain
+        run: |
+          python --version
+          java -version
+          rustc --version
+          cargo --version
+          "$ANDROID_HOME/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++" --version
+          "$ANDROID_HOME/cmake/3.22.1/bin/cmake" --version
       - run: gradle :app:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
