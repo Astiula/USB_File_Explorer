@@ -26,7 +26,7 @@ def wrap(data):
             Path("mbr").write_bytes(image)
 
 small=b"Astiula/Kondar\n"
-large=bytes(range(256))*513
+large=bytes((i+i//509)%256 for i in range(131328))
 Path("small").write_bytes(small)
 Path("large").write_bytes(large)
 

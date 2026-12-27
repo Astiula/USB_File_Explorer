@@ -44,6 +44,7 @@ done
 for format in ext2 ext3 ext4; do
     truncate -s 64M "$format"
     "mkfs.$format" -q -F -d files "$format"
+    dumpe2fs -h "$format" | grep "Filesystem features"
     run "$format" "$format" hello.txt small folder/large.bin large
 done
 genisoimage -quiet -J -o test.iso files

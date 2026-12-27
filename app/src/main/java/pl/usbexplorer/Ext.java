@@ -14,8 +14,11 @@ final class Ext extends Tree {
         super(disk);
         byte[] s=disk.read(1024,1024);
         long features=u32(s,96);
-        if ((features&~0x2c2L)!=0)
-            throw new IOException("Nieobsługiwane cechy ext lub wymagane odtworzenie dziennika");
+        // A stored checksum seed changes checksum calculation, not block layout.
+        final long fileType=2, extents=64, wide=128, flexBg=512, checksumSeed=8192;
+        long unknown=features & ~(fileType|extents|wide|flexBg|checksumSeed);
+        if ((features&4)!=0) throw new IOException("Wymagane odtworzenie dziennika ext");
+        if (unknown!=0) throw new IOException("Nieobsługiwane cechy ext 0x"+Long.toHexString(unknown));
         check(u32(s,24)<=6);
         block=1024<<(int)u32(s,24);
         inodeSize=u32(s,76)==0?128:u16(s,88);

@@ -60,10 +60,15 @@ public final class ReadTest {
             link.badTag=true;
             try { disk.read(0,512); throw new AssertionError("bad tag accepted"); }
             catch (IOException expected) {}
+            Disk unplugged=new Disk((p,n)->{ throw new EOFException("detached"); },131072,512);
+            try {
+                Tree.transfer(unplugged::read,131072,new ByteArrayOutputStream());
+                throw new AssertionError("disconnect ignored");
+            } catch (EOFException expected) {}
             Disk shortRead=new Disk((p,n)->new byte[n-1],512,512);
             try { shortRead.read(0,1); throw new AssertionError("short read accepted"); }
             catch (IOException expected) {}
-            System.out.println("PASS 4Kn, READ(10/16), bad CSW tag, truncated source");
+            System.out.println("PASS 4Kn, READ(10/16), bad CSW tag, disconnect, truncated source");
             return;
         }
         try (RandomAccessFile file=new RandomAccessFile(args[0],"r")) {
