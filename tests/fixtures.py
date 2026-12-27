@@ -106,3 +106,91 @@ put(fat,1024,"11sB",b"SMALL   TXT",32)
 put(fat,1050,"HI",2,len(small))
 fat[1536:1536+len(small)]=small
 Path("fat12").write_bytes(fat)
+
+# HFS and HFS+ first catalog leaf with one ordinary file.
+for plus in (False,True):
+    image=bytearray(4096*16)
+    def be(offset,fmt,*args):
+        pack_into(">"+fmt,image,offset,*args)
+    if plus:
+        be(1024,"2s",b"H+")
+        be(1064,"I",512)
+        be(1296,"Q",1024)
+        be(1312,"II",8,2)
+    else:
+        be(1024,"2s",b"BD")
+        be(1044,"I",512)
+        be(1052,"H",4)
+        be(1170,"IHH",1024,4,2)
+    be(4096+8,"B",1)
+    be(4096+24,"I",1)
+    be(4096+32,"H",512)
+    leaf=4096+512
+    be(leaf+8,"bBH",-1,1,1)
+    be(leaf+508,"HH",400,14)
+    key=leaf+14
+    if plus:
+        be(key,"HIH18s",24,2,9,"hello.txt".encode("utf-16be"))
+        body=key+26
+        be(body,"H",2)
+        be(body+42,"H",0x81a4)
+        be(body+88,"Q",len(small))
+        be(body+104,"II",12,1)
+    else:
+        be(key,"BxIB9s",15,2,9,b"hello.txt")
+        body=key+16
+        be(body,"B",2)
+        be(body+26,"I",len(small))
+        be(body+74,"HH",8,1)
+    image[6144:6144+len(small)]=small
+    Path("plus" if plus else "hfs").write_bytes(image)
+
+# A plain APFS volume. Two physical object maps lead to a virtual filesystem tree.
+from struct import iter_unpack
+pages=[bytearray(4096) for _ in range(16)]
+for i,page in enumerate(pages):
+    put(page,8,"QQ",i,1)
+nx=pages[0]
+put(nx,32,"4sIQ",b"NXSB",4096,16)
+put(nx,104,"I",1)
+put(nx,112,"Q",1)
+put(nx,160,"Q",2)
+put(nx,180,"IQ",1,1000)
+pages[1]=nx[:]
+for number,virtual in [(2,1000),(5,1001)]:
+    put(pages[number],24,"H",11)
+    put(pages[number],48,"Q",number+1)
+    node=pages[number+1]
+    put(node,32,"HHIHH",7,0,1,0,4)
+    put(node,56,"HHQQ",0,16,virtual,1)
+    put(node,4040,"IIQ",0,4096,number+2)
+vol=pages[4]
+put(vol,8,"Q",1000)
+put(vol,32,"4s",b"APSB")
+put(vol,56,"Q",9)
+put(vol,128,"QQ",5,1001)
+put(vol,264,"Q",1)
+node=pages[7]
+put(node,8,"Q",1001)
+put(node,32,"HHIHH",3,0,3,0,24)
+put(node,56,"HHHHHHHHHHHH",0,22,18,18,22,8,158,140,30,16,182,24)
+put(node,80,"QI10s",(9<<60)|2,10,b"hello.txt")
+put(node,102,"QQQ",(3<<60)|32,(8<<60)|32,0)
+put(node,4056-18,"QQH",32,0,8)
+p=4056-158
+put(node,p+8,"Q",32)
+put(node,p+80,"H",0x81a4)
+put(node,p+92,"HHBBHQ",1,40,8,0,40,len(small))
+put(node,4056-182,"QQQ",4096,8,0)
+pages[8][:len(small)]=small
+for page in pages[:8]:
+    a=c=0
+    m=0xffffffff
+    for (word,) in iter_unpack("<I",page[8:]):
+        a=(a+word)%m
+        c=(c+a)%m
+    lo=m-(a+c)%m
+    put(page,0,"II",lo,m-(c+lo)%m)
+Path("apple").write_bytes(b"".join(pages))
+pages[7][95]^=1
+Path("broken-apple").write_bytes(b"".join(pages))

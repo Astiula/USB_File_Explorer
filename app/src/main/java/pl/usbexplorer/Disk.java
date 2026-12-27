@@ -80,7 +80,24 @@ final class Disk {
     List<Disk> partitions() throws IOException {
         List<Disk> result = new ArrayList<>();
         byte[] first = read(0,512);
-        if (!boot(first) && u16(first,510)==0xaa55) {
+        if (has(first,0,"ER") && u16(first,510)!=0xaa55) {
+            int unit=u8(first,2)*256+u8(first,3);
+            check(power(unit) && unit>=512 && unit<=4096);
+            int count=1;
+            for (int i=1;i<=count;i++) {
+                byte[] entry=read((long)unit*i,512);
+                check(has(entry,0,"PM"));
+                java.nio.ByteBuffer map=java.nio.ByteBuffer.wrap(entry);
+                count=map.getInt(4);
+                check(count>0 && count<=128);
+                if (has(entry,48,"Apple_HFS")) {
+                    long pos=(map.getInt(8)&0xffffffffL)*unit;
+                    long size=(map.getInt(12)&0xffffffffL)*unit;
+                    check(pos>0 && size>0 && pos<=length-size);
+                    result.add(new Disk((p,n)->read(pos+p,n),size,sector));
+                }
+            }
+        } else if (!boot(first) && u16(first,510)==0xaa55) {
             byte[] header = read(sector,sector);
             if (has(header,0,"EFI PART")) gpt(result,header);
             else for (int i=446; i<510; i+=16) {
@@ -99,7 +116,23 @@ final class Disk {
         if (has(b,3,"NTFS    ")) return new Ntfs(this,b);
         if (has(b,3,"-FVE-FS-")) throw new IOException("Zaszyfrowano BitLockerem");
         if (boot(b)) return new Fat(this,b);
-        if (length>=2048 && u16(read(1024,1024),56)==0xef53) return new Ext(this);
+        if (length>=2048) {
+            byte[] header=read(1024,1024);
+            if (has(header,0,"BD") || has(header,0,"H+") || has(header,0,"HX"))
+                return new Hfs(this,header);
+            if (u16(header,56)==0xef53) return new Ext(this);
+        }
+        if (has(b,32,"NXSB")) return new Apfs(this,b);
+        for (int unit:new int[]{2048,512,1024,4096}) {
+            if (length<257L*unit) continue;
+            byte[] tag=read(256L*unit,16);
+            if (u16(tag,0)==2 && u32(tag,12)==256) {
+                try { return new Udf(this,unit); }
+                catch (IOException e) {
+                    if (!has(read(32768,6),1,"CD001")) throw e;
+                }
+            }
+        }
         if (length>=34816 && has(read(32768,6),1,"CD001")) return new Iso(this);
         throw new IOException("Nierozpoznany system plików");
     }

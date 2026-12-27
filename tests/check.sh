@@ -6,7 +6,7 @@ trap 'rm -rf "$work"' EXIT
 compiler=(javac)
 if ! command -v javac >/dev/null; then compiler=(java -m jdk.compiler/com.sun.tools.javac.Main); fi
 "${compiler[@]}" -source 8 -target 8 -Xlint:-options -d "$work" \
-    app/src/main/java/pl/usbexplorer/{Disk,Scsi,Ntfs,Fat,Ext,Iso}.java tests/ReadTest.java
+    app/src/main/java/pl/usbexplorer/{Disk,Scsi,Ntfs,Fat,Ext,Iso,Udf,Hfs,Apfs}.java tests/ReadTest.java
 run() { java -cp "$work" pl.usbexplorer.ReadTest "$@"; }
 script="$PWD/tests/fixtures.py"
 cd "$work"
@@ -20,6 +20,12 @@ for image in bad-usa bad-gpt; do
 done
 run fat12 FAT12 small.txt small
 run exfat exFAT large.bin large
+run hfs HFS hello.txt small
+run plus HFS+ hello.txt small
+run apple APFS hello.txt small
+if run broken-apple APFS hello.txt small 2>error; then exit 1; fi
+grep -q "java.io.IOException" error
+echo "PASS invalid APFS object"
 if [[ ${1:-} != --real ]]; then exit; fi
 
 mkdir -p files/folder
@@ -49,3 +55,5 @@ for format in ext2 ext3 ext4; do
 done
 genisoimage -quiet -J -o test.iso files
 run test.iso "ISO 9660" hello.txt small folder/large.bin large
+genisoimage -quiet -udf -o test.udf files
+run test.udf UDF hello.txt small folder/large.bin large

@@ -15,10 +15,12 @@ Transport USB Mass Storage SCSI/Bulk-Only obsługuje LUN 0, sektory 512–4096 B
 | exFAT | Ciągłe pliki i łańcuchy FAT. Bez naprawy systemu plików. |
 | ext2, ext3, ext4 | Bloki bezpośrednie, pośrednie i ekstenty na czystych woluminach. Bez odtwarzania dziennika, szyfrowania i dowiązań symbolicznych. |
 | ISO 9660 | Podstawowy katalog lub Joliet, pojedynczy zakres danych na plik. |
-| HFS, HFS+, APFS, UDF | Brak bezpośredniego czytnika. |
+| HFS i HFS+ | Eksperymentalnie. Katalog i podstawowy strumień danych pliku. Bez plików skompresowanych i dodatkowych rekordów fragmentacji. Obsługa mapy partycji Apple. |
+| APFS | Eksperymentalnie. Jeden nieszyfrowany wolumin, zwykłe pliki i katalogi. Bez Fusion Drive, kompresji, woluminów zapieczętowanych i odtwarzania migawek. |
+| UDF | Eksperymentalnie. Jedna mapa partycji fizycznej, krótkie lub długie deskryptory i dane osadzone. Bez VAT i partycji metadanych. |
 
 Sterowniki nie wysyłają poleceń zapisu. Kopiowanie do miejsca udostępnionego przez Androida korzysta z systemowego wyboru dokumentów. Po przerwaniu kopiowania plik docelowy może być niepełny.
 
 ## Weryfikacja
 
-Uruchom `bash tests/check.sh` (JDK i Python 3). Opcja `--real` dodaje obrazy z mkntfs, mkfs.fat, mkfs.ext2/3/4 i genisoimage. Testy pracują na plikach tymczasowych. exFAT jest testowany na syntetycznym obrazie. Weryfikacja na prawdziwym telefonie wymaga osobnego podłączenia przez OTG, porównania kopii, próby odmowy dostępu i odłączenia podczas odczytu.
+Uruchom `bash tests/check.sh` (JDK i Python 3). Opcja `--real` dodaje obrazy z mkntfs, mkfs.fat, mkfs.ext2/3/4 i genisoimage. Testy pracują na plikach tymczasowych. Testy exFAT, HFS, HFS+ i APFS wykorzystują syntetyczne metadane. Nie potwierdzają zgodności z obrazami utworzonymi przez macOS. Wariant UDF obejmuje obraz hybrydowy genisoimage. Weryfikacja na prawdziwym telefonie wymaga osobnego podłączenia przez OTG, porównania kopii, próby odmowy dostępu i odłączenia podczas odczytu.
