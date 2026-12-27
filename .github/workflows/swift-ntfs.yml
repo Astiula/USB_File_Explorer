@@ -1,0 +1,32 @@
+name: Swift NTFS
+on:
+  push:
+    paths:
+      - "apple/Explorer/NTFS.swift"
+      - "tests/SwiftNTFS.swift"
+      - "tests/fixtures.py"
+      - ".github/workflows/swift-ntfs.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile the Apple reader and create a real NTFS image
+        run: |
+          set -euo pipefail
+          swiftc --version
+          swiftc -swift-version 5 -parse-as-library apple/Explorer/NTFS.swift tests/SwiftNTFS.swift -o "$RUNNER_TEMP/verify"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ntfs-3g
+          cd "$(mktemp -d)"
+          python3 "$GITHUB_WORKSPACE/tests/fixtures.py"
+          truncate -s 64M formatted.ntfs
+          mkntfs -F -Q formatted.ntfs
+          touch empty
+          ntfscp -f formatted.ntfs small /hello.txt
+          ntfscp -f formatted.ntfs large /large.bin
+          ntfscp -f formatted.ntfs empty /empty
+          "$RUNNER_TEMP/verify"
