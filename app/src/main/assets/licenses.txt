@@ -1,0 +1,8 @@
+USB File Explorer — Astiula/Kondar
+
+libaums core 0.10.0 — Magnus Jahnen and contributors
+Apache License, Version 2.0
+https://www.apache.org/licenses/LICENSE-2.0
+https://github.com/magnusja/libaums
+
+Full license text and dependency notices must be verified and bundled before public distribution.
