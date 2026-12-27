@@ -6,14 +6,22 @@ on:
       - "tests/fixtures.py"
       - ".github/workflows/apple.yml"
   workflow_dispatch:
+    inputs:
+      runner:
+        description: Xcode host
+        type: choice
+        options:
+          - macos-26-intel
+          - macos-26
+        default: macos-26-intel
 concurrency:
-  group: apple-${{ github.ref }}
+  group: apple-${{ github.ref }}-${{ inputs.runner || 'macos-26-intel' }}
   cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   apple:
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
     timeout-minutes: 25
     defaults:
       run:
