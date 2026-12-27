@@ -1,6 +1,5 @@
 # Third-party components
 
-libaums core 0.10.0 — Magnus Jahnen and contributors — Apache License 2.0 — https://github.com/magnusja/libaums
-License: https://www.apache.org/licenses/LICENSE-2.0
+The application uses Android platform APIs and in-project Java readers. There are no declared runtime libraries or activation keys. The previous libaums dependency has been removed. The Apache 2.0 text in the assets is retained as a historical notice.
 
-Direct FAT32 browsing and export are implemented; write-to-USB and other independent filesystem drivers are not yet implemented.
+Gradle, the Android Gradle plugin, the Android SDK and the CI image creation tools are build or test tools only. CI prints debugRuntimeClasspath for inspection. Images and host filesystem utilities are not included in the APK.
