@@ -6,11 +6,14 @@ on:
       - "tests/fixtures.py"
       - ".github/workflows/apple.yml"
   workflow_dispatch:
+concurrency:
+  group: apple-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   apple:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 25
     defaults:
       run:
