@@ -17,3 +17,4 @@ INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPo
 INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
 INFOPLIST_KEY_NSHumanReadableCopyright = © 2026 Astiula/Kondar
 LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/Frameworks
+ALWAYS_SEARCH_USER_PATHS = NO

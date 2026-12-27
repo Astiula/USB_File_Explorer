@@ -19,7 +19,7 @@ sys.exit("No available "+family+" simulator")
     xcrun simctl bootstatus "$device" -b
     xcrun simctl install "$device" "$app"
     xcrun simctl launch "$device" pl.usbexplorer.apple -AppleLanguages '(pl)' -AppleLocale pl_PL
-    sleep 6
+    sleep 12
     xcrun simctl io "$device" screenshot "screenshots/$family.png"
     xcrun simctl terminate "$device" pl.usbexplorer.apple
     xcrun simctl shutdown "$device"

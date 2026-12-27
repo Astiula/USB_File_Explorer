@@ -40,7 +40,7 @@ jobs:
           xcodebuild -quiet -project USBExplorer.xcodeproj -scheme USBExplorer -configuration Release \
             -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
           app=build/Build/Products/Release-iphoneos/USBExplorer.app
-          lipo -verify_arch arm64 "$app/USBExplorer"
+          xcrun lipo "$app/USBExplorer" -verify_arch arm64
           python3 - "$app/Info.plist" <<'PY'
           import sys,plistlib
           with open(sys.argv[1],"rb") as f: info=plistlib.load(f)
