@@ -22,7 +22,7 @@ permissions:
 jobs:
   apple:
     runs-on: ${{ inputs.runner || 'macos-26-intel' }}
-    timeout-minutes: 25
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: apple
@@ -55,7 +55,7 @@ jobs:
           ditto -c -k --keepParent build/Build/Products/Debug-iphonesimulator/USBExplorer.app USBExplorer-simulator.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: USBExplorer-Apple-0.2.0
+          name: USBExplorer-Apple-0.2.1
           path: apple/USBExplorer-*.zip
           if-no-files-found: error
       - name: Install and launch on iPhone and iPad simulators

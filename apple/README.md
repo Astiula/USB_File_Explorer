@@ -2,7 +2,7 @@
 
 Autor projektu — Astiula/Kondar
 
-Natywna wersja SwiftUI 0.2.0 dla iOS i iPadOS 17 lub nowszych. Jeden projekt Xcode obsługuje obie rodziny urządzeń. Nie wymaga bibliotek zewnętrznych ani klucza aktywacji.
+Natywna wersja SwiftUI 0.2.1 dla iOS i iPadOS 17 lub nowszych. Ciemny interfejs korzysta z systemowej wielkości pisma. Jeden projekt Xcode obsługuje obie rodziny urządzeń. Nie wymaga bibliotek zewnętrznych ani klucza aktywacji.
 
 ## Korzystanie z aplikacji
 

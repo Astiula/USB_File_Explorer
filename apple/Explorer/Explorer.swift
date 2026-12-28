@@ -3,10 +3,28 @@ import UniformTypeIdentifiers
 import QuickLook
 import UIKit
 
+private enum Ink {
+    static let canvas = Color(red: 0.035, green: 0.078, blue: 0.145)
+    static let panel = Color(red: 0.094, green: 0.169, blue: 0.259)
+    static let detail = Color(red: 0.79, green: 0.855, blue: 0.93)
+    static let mint = Color(red: 0.396, green: 0.925, blue: 0.827)
+    static let blue = Color(red: 0.584, green: 0.776, blue: 1)
+}
+
+private extension View {
+    func explorerSurface() -> some View {
+        scrollContentBackground(.hidden)
+            .background(Ink.canvas.ignoresSafeArea())
+            .toolbarColorScheme(.dark, for: .navigationBar)
+            .toolbarBackground(Ink.canvas, for: .navigationBar)
+            .tint(Ink.mint)
+    }
+}
+
 @main
 struct ExplorerApp: App {
     var body: some Scene {
-        WindowGroup { Explorer() }
+        WindowGroup { Explorer().preferredColorScheme(.dark) }
     }
 }
 
@@ -44,6 +62,7 @@ private struct PickerSheet: UIViewControllerRepresentable {
             let folder = panel.id == "folder"
             picker = UIDocumentPickerViewController(forOpeningContentTypes: [folder ? .folder : .data], asCopy: false)
         }
+        picker.overrideUserInterfaceStyle = .dark
         picker.delegate = context.coordinator
         picker.allowsMultipleSelection = false
         return picker
@@ -98,7 +117,8 @@ private struct Explorer: View {
                 }
             }
         }
-        .tint(.indigo)
+        .tint(Ink.mint)
+        .background(Ink.canvas.ignoresSafeArea())
         .disabled(busy != nil)
         .overlay {
             if let busy {
@@ -107,12 +127,12 @@ private struct Explorer: View {
                     Button("Anuluj") { cancel?() }
                 }
                 .padding(28)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22))
+                .background(Ink.panel, in: RoundedRectangle(cornerRadius: 22))
             }
         }
         .sheet(item: $panel, onDismiss: clearCopy) { selection in
             if case .about = selection {
-                about
+                about.preferredColorScheme(.dark)
             } else {
                 PickerSheet(panel: selection) { url in
                     panel = nil
@@ -147,56 +167,61 @@ private struct Explorer: View {
                     }
                     Button("Zamknij", systemImage: "xmark.circle") { closeSource() }
                 }
+                .listRowBackground(Ink.panel)
             }
             Section {
-                location("Otwórz folder", "Dysk USB, pamięć urządzenia lub iCloud", "externaldrive.fill", .indigo, .folders)
-                location("Obraz NTFS", "Plik IMG, RAW lub BIN", "opticaldisc.fill", .teal, .images)
+                location("Otwórz folder", "Dysk USB, pamięć urządzenia lub iCloud", "externaldrive.fill", Ink.mint, .folders)
+                location("Obraz NTFS", "Plik IMG, RAW lub BIN", "opticaldisc", Ink.blue, .images)
             } header: {
-                Text("Wybierz źródło")
+                Text("Wybierz źródło").font(.headline).foregroundStyle(Ink.detail)
             } footer: {
-                Text("Po podłączeniu dysku wybierz „Otwórz folder”, a następnie znajdź nośnik w sekcji Lokalizacje w aplikacji Pliki.")
+                Text("Podłącz dysk, wybierz „Otwórz folder” i odszukaj nośnik w sekcji Lokalizacje.").font(.body).foregroundStyle(Ink.detail).padding(.top, 8).fixedSize(horizontal: false, vertical: true)
             }
+            .listRowBackground(Ink.panel)
             Section {
                 Button("O programie", systemImage: "info.circle") { panel = .about }
             } footer: {
-                Text("USB File Explorer 0.2.0  ·  Astiula/Kondar")
+                Text("USB File Explorer 0.2.1  ·  Astiula/Kondar").font(.subheadline).foregroundStyle(Ink.detail)
             }
+            .listRowBackground(Ink.panel)
         }
         .listStyle(.insetGrouped)
+        .explorerSurface()
     }
 
     private func location(_ title: String, _ detail: String, _ icon: String, _ tint: Color, _ destination: Panel) -> some View {
         Button { panel = destination } label: {
             HStack(spacing: 14) {
-                Image(systemName: icon).font(.title2).foregroundStyle(.white)
+                Image(systemName: icon).font(.title2).foregroundStyle(Ink.canvas)
                     .frame(width: 46,height: 46).background(tint,in: RoundedRectangle(cornerRadius: 12))
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(.headline).foregroundStyle(.primary)
-                    Text(detail).font(.subheadline).foregroundStyle(.secondary)
+                    Text(title).font(.title3.bold()).foregroundStyle(.white)
+                    Text(detail).font(.body).foregroundStyle(Ink.detail).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer()
-                Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.tertiary)
+                Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(Ink.detail)
             }
-            .padding(.vertical,8).contentShape(Rectangle())
+            .padding(.vertical,14).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
 
     private var welcome: some View {
         ContentUnavailableView {
-            Label("USB File Explorer", systemImage: "externaldrive.fill").foregroundStyle(.indigo)
+            Label("USB File Explorer", systemImage: "externaldrive.fill").foregroundStyle(Ink.mint)
         } description: {
-            Text("Wybierz folder lub obraz dysku, aby przeglądać i kopiować pliki.")
+            Text("Wybierz folder lub obraz dysku, aby przeglądać i kopiować pliki.").font(.title3).foregroundStyle(Ink.detail)
         } actions: {
-            Button("Otwórz folder") { panel = .folders }.buttonStyle(.borderedProminent)
-            Button("Otwórz obraz NTFS") { panel = .images }
+            Button("Otwórz folder") { panel = .folders }.buttonStyle(.borderedProminent).tint(Ink.mint).foregroundStyle(Ink.canvas).controlSize(.large)
+            Button("Otwórz obraz NTFS") { panel = .images }.controlSize(.large)
         }
+        .background(Ink.canvas.ignoresSafeArea())
     }
 
     private var browser: some View {
         let items = visible
         return List {
-            if let notice { Text(notice).foregroundStyle(.green).font(.subheadline) }
+            if let notice { Text(notice).foregroundStyle(Ink.mint).font(.headline).listRowBackground(Ink.panel) }
             Section {
                 ForEach(items) { file in
                     HStack(spacing: 12) {
@@ -206,14 +231,14 @@ private struct Explorer: View {
                         } label: {
                             HStack(spacing: 14) {
                                 Image(systemName: file.directory ? "folder.fill" : "doc.fill")
-                                    .foregroundStyle(file.directory ? Color.indigo : Color.teal)
+                                    .foregroundStyle(file.directory ? Ink.mint : Ink.blue)
                                     .font(.title2).frame(width: 32)
                                 VStack(alignment: .leading,spacing: 3) {
-                                    Text(file.name).lineLimit(2).truncationMode(.middle)
-                                    if !file.directory { Text(file.description).font(.caption).foregroundStyle(.secondary) }
+                                    Text(file.name).font(.body.weight(.medium)).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true)
+                                    if !file.directory { Text(file.description).font(.subheadline).foregroundStyle(Ink.detail) }
                                 }
                                 Spacer()
-                                if file.directory { Image(systemName: "chevron.right").foregroundStyle(.tertiary) }
+                                if file.directory { Image(systemName: "chevron.right").foregroundStyle(Ink.detail) }
                             }.contentShape(Rectangle())
                         }.buttonStyle(.plain)
                         if !file.directory {
@@ -221,15 +246,17 @@ private struct Explorer: View {
                                 Image(systemName: "square.and.arrow.down").frame(width: 44,height: 44)
                             }.buttonStyle(.borderless).accessibilityLabel("Zapisz kopię pliku " + file.name)
                         }
-                    }.frame(minHeight: 48)
+                    }.frame(minHeight: 56)
                 }
                 if items.isEmpty {
-                    Text(query.isEmpty ? "Pusty folder" : "Brak wyników").foregroundStyle(.secondary)
+                    Text(query.isEmpty ? "Pusty folder" : "Brak wyników").foregroundStyle(Ink.detail)
                 }
             } header: {
-                Text((source?.isImage == true ? "Obraz NTFS" : "Pliki") + " · " + String(items.count))
+                Text((source?.isImage == true ? "Obraz NTFS" : "Pliki") + " · " + String(items.count)).font(.headline).foregroundStyle(Ink.detail)
             }
+            .listRowBackground(Ink.panel)
         }
+        .explorerSurface()
         .navigationTitle(stack.last?.name ?? "Pliki")
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $query,prompt: "Szukaj w folderze")
@@ -261,18 +288,22 @@ private struct Explorer: View {
     private var about: some View {
         NavigationStack {
             List {
-                Section("USB File Explorer 0.2.0") {
+                Section("USB File Explorer 0.2.1") {
                     Text("Autor: Astiula/Kondar")
                     Text("Wersja na iPhone’a i iPada korzysta z bibliotek systemowych Apple.")
                 }
+                .listRowBackground(Ink.panel)
                 Section("Dyski USB") {
                     Text("Możesz otwierać foldery widoczne w aplikacji Pliki. Jeśli dysk się nie pojawia, sprawdź zasilanie, adapter i format partycji.")
                     Text("Czytnik NTFS działa na surowych obrazach dysku lub partycji, tylko do odczytu. Nie montuje fizycznych dysków NTFS.")
                 }
+                .listRowBackground(Ink.panel)
                 Section("Kopiowanie") {
                     Text("Dotknij pliku, aby zobaczyć podgląd. Przycisk ze strzałką w dół pozwala zapisać kopię w wybranym folderze. Potrzebne jest miejsce na kopię tymczasową.")
                 }
+                .listRowBackground(Ink.panel)
             }
+            .explorerSurface()
             .navigationTitle("O programie")
             .toolbar { Button("Gotowe") { panel = nil } }
         }
