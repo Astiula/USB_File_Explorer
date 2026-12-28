@@ -41,6 +41,13 @@ final class UsbLink implements Scsi.Link, Closeable {
         }
     }
 
+    int maxLun() {
+        // USB Bulk-Only GET_MAX_LUN. A single-unit device may stall this request.
+        byte[] response=new byte[1];
+        int n=connection.controlTransfer(0xa1,0xfe,0,storage.getId(),response,1,1000);
+        return n==1 && response[0]>=0 && response[0]<=15 ? response[0] : 0;
+    }
+
     static final class Busy extends IOException {
         Busy() { super("Interfejs USB jest zajęty. Jeśli Android zamontował dysk, użyj pamięci systemowej."); }
     }

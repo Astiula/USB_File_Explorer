@@ -13,7 +13,19 @@ final class Scsi {
     private final Link link;
     private int tag, sector;
 
-    Scsi(Link link) { this.link=link; }
+    private final int lun;
+
+    Scsi(Link link) { this(link,0); }
+
+    Scsi(Link link,int lun) {
+        if (lun<0 || lun>15) throw new IllegalArgumentException("LUN");
+        this.link=link;
+        this.lun=lun;
+    }
+
+    static final class NoMedia extends IOException {
+        NoMedia() { super("Brak nośnika w czytniku"); }
+    }
 
     private static final class Failed extends IOException {
         Failed() { super("Dysk odrzucił polecenie SCSI"); }
@@ -22,7 +34,7 @@ final class Scsi {
     private byte[] command(byte[] cdb, int n) throws IOException {
         ByteBuffer cbw=ByteBuffer.allocate(31).order(LITTLE_ENDIAN);
         cbw.putInt(0x43425355).putInt(++tag).putInt(n).put((byte)128)
-            .put((byte)0).put((byte)cdb.length).put(cdb);
+            .put((byte)lun).put((byte)cdb.length).put(cdb);
         link.send(cbw.array());
         byte[] data=new byte[n], csw=new byte[13];
         if (n>0) link.receive(data);
@@ -41,8 +53,10 @@ final class Scsi {
                 break;
             } catch (Failed f) {
                 byte[] sense=command(new byte[]{3,0,0,0,18,0},18);
-                if (attempt>=9 || u8(sense,12)==0x3a)
-                    throw new IOException("Nośnik niegotowy. Kod SCSI "+u8(sense,12));
+                int format=u8(sense,0)&0x7f;
+                int asc=u8(sense,format==0x72 || format==0x73?2:12);
+                if (asc==0x3a) throw new NoMedia();
+                if (attempt>=9) throw new IOException("Nośnik niegotowy. Kod SCSI "+asc);
                 try { Thread.sleep(300); }
                 catch (InterruptedException e) { throw new InterruptedIOException(); }
             }

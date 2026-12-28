@@ -71,6 +71,31 @@ final class Disk {
         }
     }
 
+    private static boolean extended(int type) {
+        return type==5 || type==15 || type==0x85;
+    }
+
+    private void logicalPartitions(List<Disk> result) throws IOException {
+        // This disk is already a bounded slice of the extended MBR partition.
+        Set<Long> visited=new HashSet<>();
+        long current=0;
+        while (true) {
+            check(current<length/sector && visited.size()<128 && visited.add(current));
+            byte[] ebr=read(current*sector,512);
+            check(u16(ebr,510)==0xaa55);
+            int type=u8(ebr,450);
+            if (type!=0) {
+                long offset=u32(ebr,454);
+                check(!extended(type) && type!=0xee && offset>0 && result.size()<128);
+                result.add(slice(current+offset,u32(ebr,458)));
+            }
+            int link=u8(ebr,466);
+            if (link==0) return;
+            check(extended(link));
+            current=u32(ebr,470);
+        }
+    }
+
     private static boolean boot(byte[] b) {
         return has(b,3,"NTFS    ") || has(b,3,"EXFAT   ") ||
             ((u8(b,0)==235 || u8(b,0)==233) && power(u16(b,11)) &&
@@ -103,8 +128,10 @@ final class Disk {
             else for (int i=446; i<510; i+=16) {
                 int type = u8(first,i+4);
                 if (type==238) throw new IOException("Nieprawidłowa tablica GPT");
-                if (type!=0 && type!=5 && type!=15 && type!=133)
-                    result.add(slice(u32(first,i+8),u32(first,i+12)));
+                if (type==0) continue;
+                Disk part=slice(u32(first,i+8),u32(first,i+12));
+                if (extended(type)) part.logicalPartitions(result);
+                else result.add(part);
             }
         }
         if (result.isEmpty()) result.add(this);

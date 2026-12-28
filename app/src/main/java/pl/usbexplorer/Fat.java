@@ -42,17 +42,30 @@ final class Fat extends Tree {
               count>0 && count<=(d.length-data)/cluster && (count+2)*bits<=fatSize*8);
     }
 
-    private long next(long id) throws IOException {
-        long offset=id*bits/8;
-        byte[] b=disk.read(fat+offset,bits==32?4:2);
-        long value=bits==32?u32(b,0):u16(b,0);
-        if (bits==12) value=(value>>((id&1)*4))&4095;
-        if (bits==32 && !ex) value&=0xfffffff;
-        long end=ex?0xfffffff8L:bits==32?0xffffff8:bits==16?0xfff8:0xff8;
-        return value>=end?-1:value;
-    }
-
     private final class Cursor {
+        private long pageStart;
+        private byte[] page=new byte[0];
+
+        private long next(long id) throws IOException {
+            long offset=id*bits/8;
+            int width=bits==32?4:2;
+            check(offset<=fatSize-width);
+            if (offset<pageStart || offset+width>pageStart+page.length) {
+                // FAT12 entries can cross a page boundary. Keep both bytes together.
+                long start=offset-offset%4096;
+                if (offset+width>start+4096) start=offset;
+                page=disk.read(fat+start,(int)Math.min(4096,fatSize-start));
+                pageStart=start;
+            }
+            int index=(int)(offset-pageStart);
+            long value=bits==32?u32(page,index):u16(page,index);
+            if (bits==12) value=(value>>((id&1)*4))&4095;
+            if (bits==32 && !ex) value&=0xfffffff;
+            long end=ex?0xfffffff8L:bits==32?0xffffff8:bits==16?0xfff8:0xff8;
+            return value>=end?-1:value;
+        }
+
+
         long id, position, anchor, span=1, steps;
         final Entry entry;
         Cursor(Entry e) {

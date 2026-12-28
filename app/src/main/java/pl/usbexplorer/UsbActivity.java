@@ -199,19 +199,33 @@ public class UsbActivity extends Activity {
         runJob("Odczyt partycji…",()->{
             closeLink();
             link=new UsbLink(manager,device,takeOver);
-            Disk disk=new Scsi(link).connect();
             volumes.clear();
             problems.clear();
-            int number=0;
-            for (Disk part:disk.partitions()) {
-                String label="Partycja "+(++number);
+            int last=link.maxLun();
+            for (int lun=0;lun<=last;lun++) {
+                String prefix=last==0?"":"LUN "+lun+" • ";
                 try {
-                    Tree fs=part.open();
-                    volumes.put(label+" • "+fs.type,fs);
-                } catch (IOException | ArithmeticException e) {
-                    problems.add(label+" • "+e.getMessage());
+                    Disk disk=new Scsi(link,lun).connect();
+                    int number=0;
+                    for (Disk part:disk.partitions()) {
+                        String label=prefix+"Partycja "+(++number);
+                        try {
+                            Tree fs=part.open();
+                            volumes.put(label+" • "+fs.type,fs);
+                        } catch (IOException | ArithmeticException e) {
+                            problems.add(label+" • "+e.getMessage());
+                        }
+                    }
+                } catch (InterruptedIOException cancelled) {
+                    throw cancelled;
+                } catch (Scsi.NoMedia empty) {
+                    if (last==0) throw empty;
+                } catch (IOException e) {
+                    if (last==0) throw e;
+                    problems.add(prefix+e.getMessage());
                 }
             }
+            if (volumes.isEmpty() && problems.isEmpty()) throw new Scsi.NoMedia();
             return ()->{
                 partitions();
                 if (volumes.size()==1) enter(volumes.values().iterator().next());

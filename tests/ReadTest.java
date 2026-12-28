@@ -24,23 +24,30 @@ public final class ReadTest {
     private static final class FakeLink implements Scsi.Link {
         byte[] wrapper;
         int command, length;
-        boolean badTag;
+        boolean badTag, emptyFirst;
+        int expectedLun;
         public void send(byte[] b) throws IOException {
             check(b.length==31 && u32(b,0)==0x43425355 && u8(b,12)==128);
+            check(u8(b,13)==expectedLun);
             wrapper=b;
             command=u8(b,15);
             length=(int)u32(b,8);
-            check(command==0 || command==0x25 || command==0x9e || command==0x28 || command==0x88);
+            check(command==0 || command==3 || command==0x25 || command==0x9e || command==0x28 || command==0x88);
         }
         public void receive(byte[] b) throws IOException {
             ByteBuffer data=ByteBuffer.wrap(b);
             if (b.length==13) {
                 data.order(ByteOrder.LITTLE_ENDIAN).putInt(0x53425355)
                     .putInt((int)u32(wrapper,4)+(badTag?1:0));
+                if (emptyFirst && command==0) b[12]=1;
                 return;
             }
             check(length==b.length);
-            if (command==0x25) data.putInt(-1).putInt(4096);
+            if (command==3) {
+                b[0]=0x70;
+                b[2]=2;
+                b[12]=0x3a;
+            } else if (command==0x25) data.putInt(-1).putInt(4096);
             else if (command==0x9e) data.putLong(0x100000010L).putInt(4096);
             else {
                 ByteBuffer cdb=ByteBuffer.wrap(wrapper);
@@ -57,6 +64,14 @@ public final class ReadTest {
             Disk disk=new Scsi(link).connect();
             check(disk.read(8191,2)[1]==2 && link.command==0x28);
             check(disk.read(0x100000003L*4096,1)[0]==3 && link.command==0x88);
+            link.emptyFirst=true;
+            try { new Scsi(link,0).connect(); throw new AssertionError("empty slot accepted"); }
+            catch (Scsi.NoMedia expected) {}
+            link.emptyFirst=false;
+            link.expectedLun=2;
+            disk=new Scsi(link,2).connect();
+            check(disk.read(8192,1)[0]==2);
+            System.out.println("PASS empty LUN 0, capacity and read on LUN 2");
             link.badTag=true;
             try { disk.read(0,512); throw new AssertionError("bad tag accepted"); }
             catch (IOException expected) {}
@@ -72,17 +87,26 @@ public final class ReadTest {
             return;
         }
         try (RandomAccessFile file=new RandomAccessFile(args[0],"r")) {
+            int[] fatReads={0};
             Disk disk=new Disk((p,n)->{
+                if (p>=24*512 && p<32*512) fatReads[0]++;
                 file.seek(p);
                 byte[] b=new byte[n];
                 file.readFully(b);
                 return b;
             },file.length(),512);
-            Disk part=disk.partitions().get(0);
+            List<Disk> parts=disk.partitions();
+            boolean extended=args[0].equals("extended");
+            if (extended) check(parts.size()==2);
+            Disk part=parts.get(extended?1:0);
             Tree fs=part.open();
             if (!fs.type.equals(args[1])) throw new AssertionError(fs.type);
             for (int i=2;i<args.length;i+=2)
                 testFile(fs,args[i],Files.readAllBytes(Paths.get(args[i+1])));
+            if (args[0].equals("exfat-chain")) {
+                check(fatReads[0]==1);
+                System.out.println("PASS one FAT page read for 257 clusters");
+            }
         }
     }
 }

@@ -11,15 +11,17 @@ run() { java -cp "$work" pl.usbexplorer.ReadTest "$@"; }
 script="$PWD/tests/fixtures.py"
 cd "$work"
 python3 "$script"
+python3 "$(dirname "$script")/android-fixtures.py"
 run
-for image in raw mbr gpt; do run "$image" NTFS Żółć.txt small large.bin large; done
-for image in bad-usa bad-gpt; do
+for image in raw mbr gpt extended; do run "$image" NTFS Żółć.txt small large.bin large; done
+for image in bad-usa bad-gpt bad-range bad-loop; do
     if run "$image" NTFS 2>error; then exit 1; fi
     grep -q 'java.io.IOException' error
     echo "PASS rejected $image"
 done
 run fat12 FAT12 small.txt small
 run exfat exFAT large.bin large
+run exfat-chain exFAT large.bin large
 run hfs HFS hello.txt small
 run plus HFS+ hello.txt small
 run apple APFS hello.txt small

@@ -1,4 +1,4 @@
-# USB File Explorer 0.2.0
+# USB File Explorer 0.2.2
 
 Autor projektu — Astiula/Kondar
 
@@ -6,7 +6,7 @@ Autor projektu — Astiula/Kondar
 
 Po podłączeniu pamięci USB wybierz USB File Explorer w oknie Androida. Przy uruchomieniu z podłączonym nośnikiem aplikacja sprawdza aktualny dostęp i sama występuje o zgodę, jeśli jej brakuje. Odmowa pozostawia możliwość ponowienia próby. Dotknięcie pliku otwiera systemowy wybór miejsca zapisu kopii.
 
-Transport USB Mass Storage SCSI/Bulk-Only obsługuje LUN 0, sektory 512–4096 B, READ(10) i READ(16). Obsługiwane są woluminy bezpośrednie, podstawowe partycje MBR i GPT z weryfikacją CRC. Dyski UAS i logiczne partycje rozszerzone nie są obsługiwane. Przed przejęciem zajętego interfejsu odmontuj dysk. Nie przejmuj go w trakcie pracy innej aplikacji.
+Transport USB Mass Storage SCSI/Bulk-Only sprawdza jednostki zgłaszane przez urządzenie (LUN 0–15). Obsługuje sektory 512–4096 B, READ(10) i READ(16). Obsługiwane są woluminy bezpośrednie, podstawowe i logiczne partycje MBR oraz GPT z weryfikacją CRC. Tryb UAS nie jest obsługiwany. Przed przejęciem zajętego interfejsu odmontuj dysk. Nie przejmuj go w trakcie pracy innej aplikacji.
 
 | System plików | Zakres bezpośredniego odczytu |
 |---|---|
