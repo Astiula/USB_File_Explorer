@@ -3,12 +3,19 @@
 set -euo pipefail
 mkdir -p screenshots
 sdkmanager "emulator" "system-images;android-35;google_apis;x86_64"
-echo no | avdmanager create avd --force --name explorer --device pixel_6 \
+export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+mkdir -p "$ANDROID_AVD_HOME"
+avd="$ANDROID_AVD_HOME/explorer.avd"
+echo no | avdmanager create avd --force --path "$avd" --name explorer --device pixel_6 \
     --package "system-images;android-35;google_apis;x86_64"
+test -s "$avd/config.ini"
+# Keep the emulator and avdmanager on the same path even with different XDG defaults.
+printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$avd" > "$ANDROID_AVD_HOME/explorer.ini"
+"$ANDROID_HOME/emulator/emulator" -list-avds
 if [[ ! -w /dev/kvm ]]; then sudo setfacl -m "u:$USER:rw" /dev/kvm; fi
 export ANDROID_SERIAL=emulator-5554
 "$ANDROID_HOME/emulator/emulator" -avd explorer -port 5554 -no-window -no-snapshot \
-    -noaudio -no-boot-anim -gpu swiftshader_indirect -cores 2 > /tmp/avd.log 2>&1 &
+    -noaudio -no-boot-anim -gpu swiftshader -cores 2 > /tmp/avd.log 2>&1 &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true' EXIT
 for i in {1..120}; do
