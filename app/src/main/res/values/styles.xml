@@ -1,0 +1,21 @@
+<resources>
+    <style name="ExplorerTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#091425</item>
+        <item name="android:colorBackground">#091425</item>
+        <item name="android:colorAccent">#65ECD3</item>
+        <item name="android:textColorPrimary">#FAFCFF</item>
+        <item name="android:textColorSecondary">#CADAEC</item>
+        <item name="android:colorControlHighlight">#445DDCC8</item>
+        <item name="android:statusBarColor">#091425</item>
+        <item name="android:navigationBarColor">#091425</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:alertDialogTheme">@style/ExplorerDialog</item>
+    </style>
+    <style name="ExplorerDialog" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">#65ECD3</item>
+        <item name="android:textColorPrimary">#FAFCFF</item>
+        <item name="android:textColorSecondary">#CADAEC</item>
+        <item name="android:colorBackground">#182B42</item>
+    </style>
+</resources>

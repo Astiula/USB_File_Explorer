@@ -26,7 +26,17 @@ public class UsbActivity extends Activity {
     private Entry pending;
     private TextView title, status;
     private Button back;
-    private ArrayAdapter<String> rows;
+    private ArrayAdapter<Row> rows;
+    private ListView list;
+    private static final class Row {
+        final String text, note;
+        final int icon;
+        Row(int icon,String text,String note) {
+            this.icon=icon;
+            this.text=text;
+            this.note=note;
+        }
+    }
     private boolean waiting, busy, closed;
     private Runnable up;
     private Future<?> running;
@@ -51,45 +61,41 @@ public class UsbActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         manager=getSystemService(UsbManager.class);
-        LinearLayout layout=new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setBackgroundColor(0xfff6f9ff);
-        layout.setOnApplyWindowInsetsListener((v,i)->{
-            v.setPadding(dp(16),i.getSystemWindowInsetTop()+dp(12),dp(16),i.getSystemWindowInsetBottom()+dp(8));
-            return i;
-        });
-        title=new TextView(this);
-        title.setTextSize(23);
-        title.setTextColor(0xff102944);
-        title.setMaxLines(2);
-        layout.addView(title);
-        status=new TextView(this);
-        status.setTextSize(16);
-        status.setTextColor(0xff23476b);
-        status.setPadding(0,dp(8),0,dp(8));
-        status.setMaxLines(4);
-        layout.addView(status);
-        ListView list=new ListView(this);
-        rows=new ArrayAdapter<String>(this,android.R.layout.simple_list_item_1) {
-            public View getView(int p, View view, ViewGroup parent) {
-                TextView t=(TextView)super.getView(p,view,parent);
-                t.setTextColor(0xff102944);
-                t.setTextSize(17);
-                t.setMinHeight(dp(56));
-                return t;
+        LinearLayout layout=ExplorerUI.screen(this);
+        LinearLayout header=new LinearLayout(this);
+        header.setOrientation(LinearLayout.VERTICAL);
+        title=ExplorerUI.label(this,"",26,ExplorerUI.TEXT,true);
+        title.setPadding(0,dp(14),0,0);
+        header.addView(title);
+        status=ExplorerUI.label(this,"",17,ExplorerUI.DETAIL,false);
+        status.setPadding(0,dp(10),0,dp(14));
+        header.addView(status);
+        list=new ListView(this);
+        list.setSelector(new android.graphics.drawable.ColorDrawable(0x00000000));
+        list.setDivider(new android.graphics.drawable.ColorDrawable(ExplorerUI.CANVAS));
+        list.setDividerHeight(dp(9));
+        list.addHeaderView(header,null,false);
+        rows=new ArrayAdapter<Row>(this,android.R.layout.simple_list_item_1) {
+            @Override public View getView(int p,View recycled,ViewGroup parent) {
+                ExplorerUI.Card card=recycled instanceof ExplorerUI.Card ?
+                        (ExplorerUI.Card) recycled:new ExplorerUI.Card(UsbActivity.this);
+                Row item=getItem(p);
+                card.bind(item.icon,item.text,item.note,
+                        item.icon==R.drawable.ic_file?R.drawable.ic_save:R.drawable.ic_next);
+                return card;
             }
         };
         list.setAdapter(rows);
         list.setOnItemClickListener((v,item,p,id)->{
-            if (!busy && !waiting && p<actions.size()) actions.get(p).run();
+            int index=p-list.getHeaderViewsCount();
+            if (!busy && !waiting && index>=0 && index<actions.size()) actions.get(index).run();
         });
         layout.addView(list,new LinearLayout.LayoutParams(-1,0,1));
-        back=new Button(this);
-        back.setText("Wstecz");
+        back=ExplorerUI.button(this,"Wstecz");
         back.setOnClickListener(v->onBackPressed());
-        layout.addView(back);
-        setContentView(layout);
-        layout.requestApplyInsets();
+        LinearLayout.LayoutParams bottom=new LinearLayout.LayoutParams(-1,-2);
+        bottom.topMargin=dp(10);
+        layout.addView(back,bottom);
         IntentFilter filter=new IntentFilter(PERMISSION);
         filter.addAction(UsbManager.ACTION_USB_DEVICE_DETACHED);
         if (Build.VERSION.SDK_INT>=33) registerReceiver(receiver,filter,Context.RECEIVER_NOT_EXPORTED);
@@ -99,6 +105,7 @@ public class UsbActivity extends Activity {
 
     private void screen(String label,String message,Runnable parent) {
         title.setText(label);
+        list.setSelection(0);
         status.setText(message);
         rows.clear();
         actions.clear();
@@ -106,8 +113,12 @@ public class UsbActivity extends Activity {
     }
 
     private void row(String label,Runnable action) {
+        row(R.drawable.ic_drive,label,null,action);
+    }
+
+    private void row(int icon,String label,String note,Runnable action) {
         actions.add(action);
-        rows.add(label);
+        rows.add(new Row(icon,label,note));
     }
 
     private void devices(String message,boolean auto) {
@@ -122,7 +133,7 @@ public class UsbActivity extends Activity {
                     d.getVendorId(),d.getProductId()),()->select(d));
         }
         if (valid.isEmpty()) status.setText("Nie wykryto dysku. Sprawdź OTG, przewód i zasilanie.");
-        row("Odśwież listę",()->devices("",true));
+        row(R.drawable.ic_refresh,"Odśwież listę",null,()->devices("",true));
         if (auto) for (UsbDevice d:valid) {
             if (valid.size()==1 || d.getDeviceName().equals(getIntent().getStringExtra("device"))) {
                 select(d);
@@ -151,7 +162,8 @@ public class UsbActivity extends Activity {
     private void runJob(String text,Job job) {
         busy=true;
         status.setText(text);
-        back.setEnabled(false);
+        list.setSelection(0);
+        back.setText("Przerwij…");
         running=worker.submit(()->{
             try {
                 Runnable success=job.run();
@@ -168,7 +180,8 @@ public class UsbActivity extends Activity {
     private void done(Runnable action) {
         if (closed || isFinishing()) return;
         busy=false;
-        back.setEnabled(true);
+        list.setSelection(0);
+        back.setText("Wstecz");
         action.run();
     }
 
@@ -237,8 +250,9 @@ public class UsbActivity extends Activity {
                 });
                 rows.setNotifyOnChange(false);
                 for (Entry file:files) {
-                    if (file.directory) row("▸  "+file.name,()->folder(file,false));
-                    else row(file.name,()->export(file));
+                    if (file.directory) row(R.drawable.ic_folder,file.name,"Folder",()->folder(file,false));
+                    else row(R.drawable.ic_file,file.name,file.size<0?"Plik":
+                            android.text.format.Formatter.formatFileSize(this,file.size),()->export(file));
                 }
                 rows.notifyDataSetChanged();
             };
