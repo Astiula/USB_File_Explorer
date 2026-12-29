@@ -11,10 +11,18 @@ def adb(*args):
 
 
 def capture(name, label):
+    node = None
     for attempt in range(8):
         time.sleep(1)
         adb("shell", "uiautomator", "dump", "/sdcard/window.xml")
         root = ET.fromstring(adb("exec-out", "cat", "/sdcard/window.xml"))
+        # On an overloaded cold boot the emulator launcher can obscure our activity.
+        # Only handle that specific launcher dialog, never an app error.
+        if any(x.get("text") == "Pixel Launcher isn't responding" for x in root.iter("node")):
+            wait = next(x for x in root.iter("node") if x.get("text") == "Wait")
+            x1, y1, x2, y2 = map(int, re.findall(r"\d+", wait.get("bounds")))
+            adb("shell", "input", "tap", str((x1+x2)//2), str((y1+y2)//2))
+            continue
         node = next((x for x in root.iter("node") if x.get("text") == label), None)
         if node is not None:
             break

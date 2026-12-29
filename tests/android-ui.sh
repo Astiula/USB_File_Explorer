@@ -24,6 +24,10 @@ for i in {1..120}; do
     sleep 2
 done
 adb shell input keyevent 82
+sleep 8
+adb shell settings put global window_animation_scale 0
+adb shell settings put global transition_animation_scale 0
+adb shell settings put global animator_duration_scale 0
 adb shell cmd uimode night no
 adb install app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -W -n pl.usbexplorer/.MainActivity
@@ -32,4 +36,7 @@ adb shell settings put system font_scale 1.0
 adb shell am force-stop pl.usbexplorer
 adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb shell am instrument -w pl.usbexplorer.test/pl.usbexplorer.OpenFileTest | tee /tmp/usb-results.txt
-grep -F 'PASS NTFS preview' /tmp/usb-results.txt
+if ! grep -F 'PASS NTFS preview' /tmp/usb-results.txt; then
+    adb logcat -d -s AndroidRuntime:E ActivityTaskManager:W | tail -80
+    exit 1
+fi
