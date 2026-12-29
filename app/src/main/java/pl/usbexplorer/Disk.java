@@ -179,13 +179,71 @@ final class Disk {
         }
     }
 
+    // A seekable read-only file. Keep data on the drive, including large movies.
+    static final class OpenFile implements Source {
+        final long size;
+        private final Source source;
+        OpenFile(long size,Source source) throws IOException {
+            check(size>=0);
+            this.size=size;
+            this.source=source;
+        }
+        public byte[] read(long offset,int count) throws IOException {
+            check(offset>=0 && count>=0 && count<=4194304);
+            if (offset>=size || count==0) return new byte[0];
+            int n=(int)Math.min(count,size-offset);
+            byte[] data=source.read(offset,n);
+            check(data.length==n);
+            return data;
+        }
+    }
+
+    // Ordered physical extents. A negative start denotes an explicit sparse range.
+    static final class Extents implements Source {
+        private final Disk disk;
+        private long length;
+        private final TreeMap<Long,Long> map=new TreeMap<>();
+        Extents(Disk disk) { this.disk=disk; }
+        void append(long offset,long count) throws IOException {
+            check(count>=0 && count<=disk.length-length && (offset==-1 ||
+                  (offset>=0 && offset<=disk.length-count)) && map.size()<131072);
+            if (count==0) return;
+            map.put(length,offset);
+            length+=count;
+        }
+        OpenFile finish(long expected) throws IOException {
+            check(length==expected);
+            return new OpenFile(length,this);
+        }
+        public byte[] read(long p,int n) throws IOException {
+            byte[] data=new byte[n];
+            for (int done=0;done<n;) {
+                Map.Entry<Long,Long> run=map.floorEntry(p);
+                Long next=map.higherKey(p);
+                int chunk=(int)Math.min(n-done,(next==null?length:next)-p);
+                check(chunk>0);
+                if (run.getValue()!=-1) {
+                    long pos=run.getValue()+(p-run.getKey());
+                    System.arraycopy(disk.read(pos,chunk),0,data,done,chunk);
+                }
+                done+=chunk;
+                p+=chunk;
+            }
+            return data;
+        }
+    }
+
     static abstract class Tree {
         final Disk disk;
         String type;
         Entry root;
         Tree(Disk disk) { this.disk = disk; }
         abstract List<Entry> list(Entry dir) throws IOException;
-        abstract void copy(Entry file, OutputStream out) throws IOException;
+        abstract OpenFile open(Entry file) throws IOException;
+        final void copy(Entry file, OutputStream out) throws IOException {
+            OpenFile input=open(file);
+            transfer(input,input.size,out);
+        }
         static void transfer(Source source, long length, OutputStream out) throws IOException {
             check(length>=0);
             for (long p=0; p<length;) {

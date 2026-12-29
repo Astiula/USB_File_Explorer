@@ -111,6 +111,18 @@ final class ExplorerUI {
             arrow=new ImageView(c);
             addView(arrow,dp(c,22),dp(c,22));
         }
+        void copyAction(String name,Runnable action) {
+            Context c=getContext();
+            int size=dp(c,action==null?22:48);
+            arrow.setLayoutParams(new LayoutParams(size,size));
+            arrow.setScaleType(ImageView.ScaleType.CENTER);
+            arrow.setContentDescription(action==null?null:"Kopiuj plik "+name);
+            arrow.setOnClickListener(action==null?null:v->action.run());
+            arrow.setClickable(action!=null);
+            arrow.setFocusable(false);
+            arrow.setBackground(action==null?null:press(c,0xff223e55));
+        }
+
         void bind(int icon,String text,String note,int endIcon) {
             Context c=getContext();
             int accent=(icon==R.drawable.ic_folder || icon==R.drawable.ic_file)?BLUE:

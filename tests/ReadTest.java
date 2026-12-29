@@ -15,6 +15,14 @@ public final class ReadTest {
             if (match==null) throw new AssertionError("Missing "+name+" on "+fs.type);
             current=match;
         }
+        OpenFile view=fs.open(current);
+        check(view.size==expected.length);
+        for (int p:new int[]{Math.max(0,expected.length-17),0,511,65531,128,expected.length}) {
+            if (p>expected.length) continue;
+            byte[] slice=view.read(p,1103);
+            check(Arrays.equals(slice,Arrays.copyOfRange(expected,p,Math.min(p+1103,expected.length))));
+        }
+        check(view.read(view.size,8).length==0);
         ByteArrayOutputStream out=new ByteArrayOutputStream();
         fs.copy(current,out);
         if (!Arrays.equals(expected,out.toByteArray())) throw new AssertionError("Contents of "+name);
@@ -104,8 +112,8 @@ public final class ReadTest {
             for (int i=2;i<args.length;i+=2)
                 testFile(fs,args[i],Files.readAllBytes(Paths.get(args[i+1])));
             if (args[0].equals("exfat-chain")) {
-                check(fatReads[0]==1);
-                System.out.println("PASS one FAT page read for 257 clusters");
+                check(fatReads[0]==2);
+                System.out.println("PASS one FAT page per open for 257 clusters");
             }
         }
     }

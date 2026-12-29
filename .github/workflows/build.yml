@@ -39,7 +39,11 @@ jobs:
           cargo --version
           "$ANDROID_HOME/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++" --version
           "$ANDROID_HOME/cmake/3.22.1/bin/cmake" --version
-      - run: gradle :app:dependencies --configuration debugRuntimeClasspath :app:assembleDebug
+      - name: Build app and isolated NTFS preview test
+        run: |
+          mkdir -p app/src/androidTest/assets
+          (cd "$(mktemp -d)" && python3 "$GITHUB_WORKSPACE/tests/fixtures.py" && cp raw "$GITHUB_WORKSPACE/app/src/androidTest/assets/ntfs.img")
+          gradle :app:dependencies --configuration debugRuntimeClasspath :app:assembleDebug :app:assembleDebugAndroidTest
       - name: Verify APK signature and contents
         run: |
           apk=app/build/outputs/apk/debug/app-debug.apk
@@ -51,7 +55,7 @@ jobs:
           sha256sum "$apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: USB_File_Explorer-0.2.2-debug
+          name: USB_File_Explorer-0.2.3-debug
           if-no-files-found: error
           path: app/build/outputs/apk/debug/app-debug.apk
       - name: Check Android home and USB screens with no drive connected

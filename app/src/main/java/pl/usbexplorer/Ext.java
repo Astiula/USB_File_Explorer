@@ -121,15 +121,22 @@ final class Ext extends Tree {
         return files;
     }
 
-    void copy(Entry file, OutputStream out) throws IOException {
+    OpenFile open(Entry file) throws IOException {
         byte[] inode=inode(file);
         long length=size(inode);
         check(length>=0);
-        for (long pos=0; pos<length; pos+=block) {
-            if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
-            long id=physical(inode,pos/block);
-            int n=(int)Math.min(block,length-pos);
-            out.write(id==0?new byte[n]:disk.read(offset(id),n));
-        }
+        return new OpenFile(length,(pos,count)->{
+            byte[] data=new byte[count];
+            for (int done=0;done<count;) {
+                if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
+                long id=physical(inode,pos/block);
+                int start=(int)(pos%block);
+                int n=Math.min(block-start,count-done);
+                if (id!=0) System.arraycopy(disk.read(offset(id)+start,n),0,data,done,n);
+                done+=n;
+                pos+=n;
+            }
+            return data;
+        });
     }
 }

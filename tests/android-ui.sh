@@ -28,3 +28,8 @@ adb shell cmd uimode night no
 adb install app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -W -n pl.usbexplorer/.MainActivity
 python3 tests/android-ui.py
+adb shell settings put system font_scale 1.0
+adb shell am force-stop pl.usbexplorer
+adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell am instrument -w pl.usbexplorer.test/pl.usbexplorer.OpenFileTest | tee /tmp/usb-results.txt
+grep -F 'PASS NTFS preview' /tmp/usb-results.txt

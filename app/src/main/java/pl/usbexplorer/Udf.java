@@ -49,7 +49,7 @@ final class Udf extends Tree {
         return disk.read((start+pos)*block,block);
     }
 
-    private void content(Entry file,OutputStream out) throws IOException {
+    OpenFile open(Entry file) throws IOException {
         byte[] b=sector(file.id);
         int id=u16(b,0);
         check(id==261 || id==266);
@@ -63,25 +63,25 @@ final class Udf extends Tree {
         check(off+length<=block);
         if (kind==3) {
             check(remaining<=length);
-            out.write(b,(int)off,(int)remaining);
-            return;
+            return new OpenFile(remaining,(p,n)->Arrays.copyOfRange(b,(int)(off+p),(int)(off+p+n)));
         }
         check(kind<=1);
+        Extents data=new Extents(disk);
         int step=kind==0?8:16;
         for (int p=(int)off; p+step<=off+length && remaining>0; p+=step) {
             long len=u32(b,p), lba=u32(b,p+4);
             check(len<0x40000000 && (kind==0 || u16(b,p+8)==0));
             check(lba*block+len<=blocks*block);
             long n=Math.min(remaining,len);
-            transfer((pos,size)->disk.read((start+lba)*block+pos,size),n,out);
+            data.append((start+lba)*block,n);
             remaining-=n;
         }
-        check(remaining==0);
+        return data.finish(u64(b,56));
     }
 
     List<Entry> list(Entry dir) throws IOException {
         ByteArrayOutputStream out=new ByteArrayOutputStream();
-        content(dir,out);
+        copy(dir,out);
         byte[] b=out.toByteArray();
         List<Entry> files=new ArrayList<>();
         for (int p=0; p+38<=b.length;) {
@@ -99,9 +99,5 @@ final class Udf extends Tree {
             p=(pos+n+3)&~3;
         }
         return files;
-    }
-
-    void copy(Entry file,OutputStream out) throws IOException {
-        content(file,out);
     }
 }

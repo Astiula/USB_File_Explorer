@@ -141,7 +141,7 @@ final class Apfs extends Tree {
         return files;
     }
 
-    void copy(Entry file,OutputStream out) throws IOException {
+    OpenFile open(Entry file) throws IOException {
         long[] stream={0,0};
         scan(tree,file.id,3,(b,k,kl,v,len)->{
             check(len>=92 && (u16(b,v+80)&0xf000)==0x8000 && (u32(b,v+68)&32)==0);
@@ -161,6 +161,7 @@ final class Apfs extends Tree {
             }
         },new HashSet<>(),0);
         check(stream[0]>0 && stream[1]>=0 && stream[1]<=disk.length);
+        Extents data=new Extents(disk);
         long[] written={0};
         scan(tree,stream[0],8,(b,k,kl,v,len)->{
             check(kl==16 && len>=24 && u64(b,k+8)==written[0]);
@@ -168,9 +169,9 @@ final class Apfs extends Tree {
             check(bytes>0 && bytes<=0x00ffffffffffffffL && pos>=0 && pos<=disk.length/block);
             long n=Math.min(bytes,stream[1]-written[0]);
             check(n>0 && n<=disk.length-pos*block);
-            transfer((off,count)->pos==0?new byte[count]:disk.read(pos*block+off,count),n,out);
+            data.append(pos==0?-1:pos*block,n);
             written[0]+=n;
         },new HashSet<>(),0);
-        check(written[0]==stream[1]);
+        return data.finish(stream[1]);
     }
 }

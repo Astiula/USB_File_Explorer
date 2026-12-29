@@ -72,11 +72,11 @@ final class Fat extends Tree {
             entry=e;
             anchor=id=e.id;
         }
-        // Sequential access, with constant-memory cycle detection.
-        byte[] read(int limit) throws IOException {
+        // Walk only allocation entries when seeking. Do not fetch skipped file data.
+        private boolean advance() throws IOException {
             if (position>0 && position%cluster==0) {
                 id=entry.contiguous?id+1:next(id);
-                if (id==-1) return null;
+                if (id==-1) return false;
                 check(id!=anchor);
                 if (++steps==span) {
                     anchor=id;
@@ -85,6 +85,24 @@ final class Fat extends Tree {
                 }
             }
             check(id>=2 && id<count+2 && position/cluster<count);
+            return true;
+        }
+
+        void seek(long offset) throws IOException {
+            if (position==offset) return;
+            if (position>offset) {
+                anchor=id=entry.id;
+                steps=position=0;
+                span=1;
+            }
+            while (position<offset) {
+                check(advance());
+                position+=Math.min(offset-position,cluster-position%cluster);
+            }
+        }
+
+        byte[] read(int limit) throws IOException {
+            if (!advance()) return null;
             long within=position%cluster;
             int n=(int)Math.min(limit,cluster-within);
             int valid=(int)Math.max(0,Math.min(n,entry.initialized-position));
@@ -181,13 +199,29 @@ final class Fat extends Tree {
         return parser.files;
     }
 
-    void copy(Entry file, OutputStream out) throws IOException {
+    OpenFile open(Entry file) throws IOException {
         Cursor c=new Cursor(file);
         check(file.size>=0 && file.size<=disk.length);
-        while (c.position<file.size) {
-            byte[] b=c.read((int)Math.min(file.size-c.position,65536));
-            check(b!=null);
-            out.write(b);
+        if (file.contiguous && file.size>0) {
+            check(file.id>=2 && file.id<count+2 && file.size<=(count+2-file.id)*cluster);
+            long start=data+(file.id-2)*cluster;
+            return new OpenFile(file.size,(pos,n)->{
+                int valid=(int)Math.max(0,Math.min(n,file.initialized-pos));
+                if (valid==0) return new byte[n];
+                byte[] bytes=disk.read(start+pos,valid);
+                return valid==n?bytes:Arrays.copyOf(bytes,n);
+            });
         }
+        return new OpenFile(file.size,(pos,n)->{
+            c.seek(pos);
+            byte[] data=new byte[n];
+            for (int done=0;done<n;) {
+                byte[] chunk=c.read(n-done);
+                check(chunk!=null && chunk.length>0);
+                System.arraycopy(chunk,0,data,done,chunk.length);
+                done+=chunk.length;
+            }
+            return data;
+        });
     }
 }

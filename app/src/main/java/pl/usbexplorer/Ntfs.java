@@ -183,9 +183,9 @@ final class Ntfs extends Tree {
         return result;
     }
 
-    void copy(Entry file, OutputStream out) throws IOException {
+    OpenFile open(Entry file) throws IOException {
         Stream data=attribute(record(file),0x80,"");
         check(data.resident!=null || data.mapped>=data.initialized);
-        transfer(data,data.size,out);
+        return new OpenFile(data.size,data);
     }
 }

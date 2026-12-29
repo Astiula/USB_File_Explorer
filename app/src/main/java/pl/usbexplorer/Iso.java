@@ -55,7 +55,7 @@ final class Iso extends Tree {
         return files;
     }
 
-    void copy(Entry file, OutputStream out) throws IOException {
-        transfer((p,n)->disk.read(file.id+p,n),file.size,out);
+    OpenFile open(Entry file) throws IOException {
+        return new OpenFile(file.size,(p,n)->disk.read(file.id+p,n));
     }
 }

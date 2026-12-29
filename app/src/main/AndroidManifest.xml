@@ -1,6 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-feature android:name="android.hardware.usb.host" android:required="false"/>
     <application android:label="USB File Explorer" android:enableOnBackInvokedCallback="false" android:theme="@style/ExplorerTheme">
+        <provider android:name=".UsbFileProvider"
+            android:authorities="${applicationId}.usbfiles"
+            android:exported="false" android:grantUriPermissions="true"/>
+        <activity android:name=".PreviewActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden"/>
         <activity android:name=".UsbActivity" android:exported="false"
             android:configChanges="orientation|screenSize|keyboardHidden"/>
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop">

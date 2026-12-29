@@ -24,6 +24,7 @@ public class UsbActivity extends Activity {
     private UsbLink link;
     private Tree volume;
     private Entry pending;
+    private Uri activeFile;
     private TextView title, status;
     private Button back;
     private ArrayAdapter<Row> rows;
@@ -31,6 +32,7 @@ public class UsbActivity extends Activity {
     private static final class Row {
         final String text, note;
         final int icon;
+        Entry file;
         Row(int icon,String text,String note) {
             this.icon=icon;
             this.text=text;
@@ -82,6 +84,9 @@ public class UsbActivity extends Activity {
                 Row item=getItem(p);
                 card.bind(item.icon,item.text,item.note,
                         item.icon==R.drawable.ic_file?R.drawable.ic_save:R.drawable.ic_next);
+                card.copyAction(item.text,item.file==null?null:()->{
+                    if (!busy && !waiting && !closed) export(item.file);
+                });
                 return card;
             }
         };
@@ -162,7 +167,6 @@ public class UsbActivity extends Activity {
     private void runJob(String text,Job job) {
         busy=true;
         status.setText(text);
-        list.setSelection(0);
         back.setText("Przerwij…");
         running=worker.submit(()->{
             try {
@@ -170,6 +174,7 @@ public class UsbActivity extends Activity {
                 runOnUiThread(()->done(success));
             } catch (Exception e) {
                 runOnUiThread(()->done(()->{
+                    list.setSelection(0);
                     status.setText("Błąd odczytu lub kopiowania. "+e.getMessage());
                     if (e instanceof UsbLink.Busy) row("Dostęp do niezamontowanego dysku",this::confirm);
                 }));
@@ -180,7 +185,6 @@ public class UsbActivity extends Activity {
     private void done(Runnable action) {
         if (closed || isFinishing()) return;
         busy=false;
-        list.setSelection(0);
         back.setText("Wstecz");
         action.run();
     }
@@ -240,7 +244,7 @@ public class UsbActivity extends Activity {
         for (String reason:problems) row(reason,()->status.setText(reason));
     }
 
-    private void enter(Tree fs) {
+    void enter(Tree fs) {
         volume=fs;
         folder(fs.root,false);
     }
@@ -254,7 +258,7 @@ public class UsbActivity extends Activity {
                 if (returning) path.pop();
                 else path.push(dir);
                 screen(volume.type+"  "+dir.name,files.isEmpty()?"Pusty katalog":
-                        files.size()+" elementów • Dotknij pliku, aby skopiować",()->{
+                        files.size()+" elementów • Dotknij nazwy, aby otworzyć. Strzałka w dół kopiuje.",()->{
                     if (path.size()==1) partitions();
                     else {
                         Iterator<Entry> it=path.iterator();
@@ -265,10 +269,42 @@ public class UsbActivity extends Activity {
                 rows.setNotifyOnChange(false);
                 for (Entry file:files) {
                     if (file.directory) row(R.drawable.ic_folder,file.name,"Folder",()->folder(file,false));
-                    else row(R.drawable.ic_file,file.name,file.size<0?"Plik":
-                            android.text.format.Formatter.formatFileSize(this,file.size),()->export(file));
+                    else {
+                        String size=file.size<0?"Plik":android.text.format.Formatter.formatFileSize(this,file.size);
+                        Row item=new Row(R.drawable.ic_file,file.name,size);
+                        item.file=file;
+                        actions.add(()->open(file));
+                        rows.add(item);
+                    }
                 }
                 rows.notifyDataSetChanged();
+            };
+        });
+    }
+
+    private void forgetFile() {
+        UsbFileProvider.revoke(this,activeFile);
+        activeFile=null;
+    }
+
+    private void open(Entry file) {
+        forgetFile();
+        runJob("Otwieranie z USB…",()->{
+            OpenFile input=volume.open(file);
+            return ()->{
+                String type=UsbFileProvider.mime(file.name);
+                activeFile=UsbFileProvider.publish(this,file.name,input,worker);
+                Intent intent=PreviewActivity.supports(type)
+                        ? new Intent(this,PreviewActivity.class).setDataAndType(activeFile,type)
+                        : PreviewActivity.external(activeFile,type);
+                try {
+                    startActivity(intent);
+                    status.setText("Dotknij nazwy, aby otworzyć. Strzałka w dół kopiuje.");
+                } catch (ActivityNotFoundException | SecurityException e) {
+                    forgetFile();
+                    list.setSelection(0);
+                    status.setText("Brak aplikacji do otwarcia pliku "+file.name);
+                }
             };
         });
     }
@@ -277,7 +313,7 @@ public class UsbActivity extends Activity {
         pending=file;
         try {
             startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
-                    .addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream")
+                    .addCategory(Intent.CATEGORY_OPENABLE).setType(UsbFileProvider.mime(file.name))
                     .putExtra(Intent.EXTRA_TITLE,file.name.replace('/','_')),1);
         } catch (ActivityNotFoundException e) { status.setText("Brak systemowego wyboru miejsca zapisu"); }
     }
@@ -312,6 +348,7 @@ public class UsbActivity extends Activity {
     }
 
     private void release() {
+        forgetFile();
         if (!worker.isShutdown()) worker.execute(this::closeLink);
     }
 

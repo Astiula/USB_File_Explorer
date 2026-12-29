@@ -116,11 +116,11 @@ final class Hfs extends Tree {
         return files;
     }
 
-    void copy(Entry file,OutputStream out) throws IOException {
+    OpenFile open(Entry file) throws IOException {
         byte[] record=catalog.read(file.id,plus?248:102);
         if (plus && ((record[41]&32)!=0 || (word(record,42)&0xf000)!=0x8000))
             throw new IOException("Skompresowany lub specjalny plik HFS+");
         Fork data=new Fork(record,plus?104:74,file.size);
-        transfer(data,data.size,out);
+        return new OpenFile(data.size,data);
     }
 }

@@ -1,10 +1,12 @@
-# USB File Explorer 0.2.2
+# USB File Explorer 0.2.3
 
 Autor projektu — Astiula/Kondar
 
 ## Odczyt bez montowania
 
-Po podłączeniu pamięci USB wybierz USB File Explorer w oknie Androida. Przy uruchomieniu z podłączonym nośnikiem aplikacja sprawdza aktualny dostęp i sama występuje o zgodę, jeśli jej brakuje. Odmowa pozostawia możliwość ponowienia próby. Dotknięcie pliku otwiera systemowy wybór miejsca zapisu kopii.
+Po podłączeniu pamięci USB wybierz USB File Explorer w oknie Androida. Przy uruchomieniu z podłączonym nośnikiem aplikacja sprawdza aktualny dostęp i sama występuje o zgodę, jeśli jej brakuje. Odmowa pozostawia możliwość ponowienia próby. Dotknięcie nazwy pliku otwiera podgląd lub odtwarzacz. Inne formaty otwiera zewnętrzna aplikacja z czasowym dostępem tylko do odczytu wybranego pliku. Strzałka w dół obok nazwy otwiera wybór miejsca zapisu kopii.
+
+Podgląd tekstu pokazuje pierwsze 256 KiB. Duże zdjęcia są skalowane. Odtwarzanie zależy od kodeków Androida. Nie odłączaj dysku w trakcie odczytu. Otwarcie kolejnego pliku lub zamknięcie przeglądarki USB kończy poprzedni dostęp. Aplikacje zewnętrzne mogą tworzyć własne kopie.
 
 Transport USB Mass Storage SCSI/Bulk-Only sprawdza jednostki zgłaszane przez urządzenie (LUN 0–15). Obsługuje sektory 512–4096 B, READ(10) i READ(16). Obsługiwane są woluminy bezpośrednie, podstawowe i logiczne partycje MBR oraz GPT z weryfikacją CRC. Tryb UAS nie jest obsługiwany. Przed przejęciem zajętego interfejsu odmontuj dysk. Nie przejmuj go w trakcie pracy innej aplikacji.
 

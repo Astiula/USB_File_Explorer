@@ -29,7 +29,7 @@ public class MainActivity extends Activity {
     if (android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED.equals(intent.getAction()))
         openConnected(intent);
  }
- void about(){new AlertDialog.Builder(this).setTitle("O programie").setMessage("USB File Explorer 0.2.2\nAutor: Astiula/Kondar\nCopyright © 2026 Astiula/Kondar\n\nBezpośredni dostęp USB tylko do odczytu.\nNTFS, exFAT, FAT12/16/32, ext2/3/4, ISO 9660.\nEksperymentalnie HFS, HFS+, APFS i UDF.").setPositiveButton("OK",null).setNeutralButton("Licencje",(d,w)->licenses()).show();}
+ void about(){new AlertDialog.Builder(this).setTitle("O programie").setMessage("USB File Explorer 0.2.3\nAutor: Astiula/Kondar\nCopyright © 2026 Astiula/Kondar\n\nBezpośredni dostęp USB tylko do odczytu.\nNTFS, exFAT, FAT12/16/32, ext2/3/4, ISO 9660.\nEksperymentalnie HFS, HFS+, APFS i UDF.").setPositiveButton("OK",null).setNeutralButton("Licencje",(d,w)->licenses()).show();}
  void licenses(){try(java.io.InputStream in=getAssets().open("licenses.txt")){java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();byte[] b=new byte[4096];int n;while((n=in.read(b))!=-1)out.write(b,0,n);new AlertDialog.Builder(this).setTitle("Licencje bibliotek").setMessage(out.toString("UTF-8")).setPositiveButton("OK",null).show();}catch(Exception e){toast(e.toString());}}
  void usbDiagnostics(){android.hardware.usb.UsbManager m=(android.hardware.usb.UsbManager)getSystemService(USB_SERVICE);if(m==null){toast("Brak USB Host");return;}StringBuilder b=new StringBuilder();for(android.hardware.usb.UsbDevice d:m.getDeviceList().values()){b.append(d.getDeviceName()).append("\nVID: ").append(Integer.toHexString(d.getVendorId())).append(" PID: ").append(Integer.toHexString(d.getProductId())).append("\n");for(int i=0;i<d.getInterfaceCount();i++){android.hardware.usb.UsbInterface u=d.getInterface(i);if(u.getInterfaceClass()==8)b.append("USB Mass Storage — wykryto interfejs dysku\n");}b.append("Zgoda USB: ").append(m.hasPermission(d)?"tak":"nie").append("\n\n");}new AlertDialog.Builder(this).setTitle("Diagnostyka USB").setMessage(b.length()==0?"Android nie wykrywa urządzeń USB. Sprawdź OTG, przewód i zasilanie.":b.toString()).setPositiveButton("OK",null).setNeutralButton("Udziel dostępu USB",(d,w)->startActivity(new Intent(this,UsbActivity.class))).show();}
  private void home() {
@@ -52,7 +52,7 @@ public class MainActivity extends Activity {
     caption(page,"Narzędzia");
     action(page,R.drawable.ic_pulse,"Diagnostyka USB","Urządzenia i uprawnienia",this::usbDiagnostics);
     action(page,R.drawable.ic_info,"O programie","Informacje i licencje",this::about);
-    TextView credit=label(this,"Astiula/Kondar  ·  0.2.2",15,DETAIL,false);
+    TextView credit=label(this,"Astiula/Kondar  ·  0.2.3",15,DETAIL,false);
     credit.setPadding(0,dp(this,16),0,dp(this,16));
     credit.setGravity(Gravity.CENTER);
     page.addView(credit);
